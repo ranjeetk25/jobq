@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"fmt"
 	"sync"
 
 	"github.com/ranjeetk25/jobq/queue"
@@ -32,6 +33,7 @@ func (w *Worker) Start(ctx context.Context, concurrency int) error {
 			for {
 				delivery, err := w.broker.Dequeue(ctx)
 				if err != nil {
+					 fmt.Println("worker exiting:", err)
 					return
 				}
 				handler, exists := w.handlers[delivery.Job.Type]
@@ -46,11 +48,8 @@ func (w *Worker) Start(ctx context.Context, concurrency int) error {
 					delivery.Ack()
 				}
 			}
-
 		}()
-
 	}
 	wg.Wait()
 	return nil
-
 }

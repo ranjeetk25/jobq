@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-type retryInfo struct {
+type RetryInfo struct {
     MaxAttempts  int           `json:"max_attempts"`
 	AttemptCount int           `json:"attempt_count"`
 	RetryBackoff time.Duration `json:"retry_backoff"`
@@ -16,7 +16,7 @@ type Job struct {
 	Type string `json:"type"`
 	Payload   []byte        `json:"payload"`
 	CreatedAt time.Time     `json:"created_at"`
-	Retry     retryInfo     `json:"retry"`
+	Retry     RetryInfo     `json:"retry"`
 	Timeout   time.Duration `json:"timeout"`
 }
 

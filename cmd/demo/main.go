@@ -1,34 +1,35 @@
-package main
+	package main
 
-import (
-	"context"
-	"fmt"
-	"time"
+	import (
+		"context"
+		"fmt"
+		"os"
+		"os/signal"
 
-	"github.com/ranjeetk25/jobq/broker/memory"
-	"github.com/ranjeetk25/jobq/queue"
-	"github.com/ranjeetk25/jobq/worker"
-)
+		"github.com/ranjeetk25/jobq/broker/redis"
+		"github.com/ranjeetk25/jobq/queue"
+		"github.com/ranjeetk25/jobq/worker"
+	)
 
-func main() {
-	broker := memory.New(10)
-	w := worker.New(broker)
-	w.Register("greet", func(ctx context.Context, payload []byte) error {
-		fmt.Println(string(payload))
-		return nil
-	})
-	ctx, cancel := context.WithCancel(context.Background())
-	go w.Start(ctx, 3)
-	messages := []string{"hello world", "hello ranjeet", "hello kumar"}
-	for _, msg := range messages {
-		err := broker.Enqueue(ctx, queue.Job{
-			Type:    "greet",
-			Payload: []byte(msg),
+	func main() {
+		broker := redis.New("localhost:6379","jobs")
+		w := worker.New(broker)
+		w.Register("greet", func(ctx context.Context, payload []byte) error {
+			fmt.Println(string(payload))
+			return nil
 		})
-		if err != nil {
-			fmt.Println("enqueue failed:", err)
+		// ctx, cancel := context.WithCancel(context.Background())
+		ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+		defer cancel()
+		messages := []string{"hello world", "hello ranjeet", "hello kumar"}
+		for _, msg := range messages {
+			err := broker.Enqueue(ctx, queue.Job{
+				Type:    "greet",
+				Payload: []byte(msg),
+			})
+			if err != nil {
+				fmt.Println("enqueue failed:", err)
+			}
 		}
+		w.Start(ctx, 3)
 	}
-	time.Sleep(2 * time.Second)
-	cancel()
-}
